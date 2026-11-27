@@ -735,6 +735,7 @@ export type Database = {
           wa_followup: string | null
           wa_full: string | null
           wa_investment: string | null
+          wa_saved_full: string | null
           wa_short: string | null
         }
         Insert: {
@@ -754,6 +755,7 @@ export type Database = {
           wa_followup?: string | null
           wa_full?: string | null
           wa_investment?: string | null
+          wa_saved_full?: string | null
           wa_short?: string | null
         }
         Update: {
@@ -773,6 +775,7 @@ export type Database = {
           wa_followup?: string | null
           wa_full?: string | null
           wa_investment?: string | null
+          wa_saved_full?: string | null
           wa_short?: string | null
         }
         Relationships: [

@@ -1,13 +1,15 @@
 import { useState, useEffect, useMemo } from "react";
-import { Copy, Check, MessageCircle, RotateCcw, Loader2, BookOpen, Calendar, FileText, FileDown } from "lucide-react";
+import { Copy, Check, MessageCircle, RotateCcw, Loader2, BookOpen, Calendar, FileText, FileDown, Bookmark, BookmarkPlus, Trash2 } from "lucide-react";
 import jsPDF from "jspdf";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { CourseFull, CourseModule, CourseClass, formatClassDateRange, classStatusLabel } from "@/lib/courseHelpers";
 import { shortMessage, fullMessage, followUpMessage, programaticContentMessage, investmentMessage } from "@/lib/whatsappTemplates";
+import { syncClassDateInMessage } from "@/lib/whatsappDateSync";
 import { useCourseOverrides, CourseOverrides } from "@/hooks/useCourseOverrides";
 import { CourseFaqCard } from "@/components/course/CourseFaqCard";
 import { UnicredFinancingCard } from "@/components/course/UnicredFinancingCard";
@@ -82,6 +84,29 @@ export const CourseWhatsAppTab = ({ course, modules, classes }: Props) => {
   );
 
   const [selectedClassId, setSelectedClassId] = useState<string>("auto");
+  const [hasChangedClass, setHasChangedClass] = useState(false);
+  const [savedDrawerOpen, setSavedDrawerOpen] = useState(false);
+  const [savedCopied, setSavedCopied] = useState(false);
+
+  const handleClassChange = (value: string) => {
+    setSelectedClassId(value);
+    setHasChangedClass(true);
+  };
+
+  const handleSendToSaved = (text: string) => {
+    const limited = limitWhatsAppMessage(text);
+    save({ wa_saved_full: limited });
+    setSavedDrawerOpen(true);
+    toast({ title: "Enviada para Mensagem salva" });
+  };
+
+  const handleCopySaved = async () => {
+    if (!overrides.wa_saved_full) return;
+    await navigator.clipboard.writeText(overrides.wa_saved_full);
+    setSavedCopied(true);
+    toast({ title: "Mensagem salva copiada" });
+    setTimeout(() => setSavedCopied(false), 2000);
+  };
 
   const selectedClass = useMemo(() => {
     if (selectedClassId === "auto") return null;
@@ -268,7 +293,7 @@ export const CourseWhatsAppTab = ({ course, modules, classes }: Props) => {
             <Calendar className="h-4 w-4 text-primary" />
             Turma indicada nas mensagens
           </Label>
-          <Select value={selectedClassId} onValueChange={setSelectedClassId}>
+          <Select value={selectedClassId} onValueChange={handleClassChange}>
             <SelectTrigger id="wa-class-select" className="w-full sm:max-w-md">
               <SelectValue />
             </SelectTrigger>
@@ -293,6 +318,16 @@ export const CourseWhatsAppTab = ({ course, modules, classes }: Props) => {
         {templates.map((t) => {
           const is2027 = messageYear === "2027";
           const saved2027 = overrides.wa_2027 ?? {};
+          const rawSaved = is2027
+            ? saved2027[t.id] ?? null
+            : t.savedKey ? (overrides[t.savedKey] as string | null) : null;
+          const syncedSaved =
+            !is2027 &&
+            rawSaved !== null &&
+            hasChangedClass &&
+            t.id !== "wa_content"
+              ? syncClassDateInMessage(rawSaved, t.id, course, classes, selectedClass)
+              : rawSaved;
           return (
             <TemplateCard
               key={`${t.id}-${messageYear}-${cardKey}`}
@@ -301,11 +336,7 @@ export const CourseWhatsAppTab = ({ course, modules, classes }: Props) => {
               desc={t.desc}
               Icon={t.icon}
               defaultText={t.defaultText}
-              savedText={
-                is2027
-                  ? saved2027[t.id] ?? null
-                  : t.savedKey ? (overrides[t.savedKey] as string | null) : null
-              }
+              savedText={syncedSaved}
               onSave={
                 is2027
                   ? (patch) => {
@@ -318,10 +349,67 @@ export const CourseWhatsAppTab = ({ course, modules, classes }: Props) => {
                   : t.savedKey ? save : null
               }
               courseName={course.name}
+              hasSavedFull={Boolean(overrides.wa_saved_full)}
+              onSendToSaved={t.id === "wa_full" ? handleSendToSaved : undefined}
+              onOpenSaved={t.id === "wa_full" ? () => setSavedDrawerOpen(true) : undefined}
             />
           );
         })}
       </div>
+
+      <Sheet open={savedDrawerOpen} onOpenChange={setSavedDrawerOpen}>
+        <SheetContent side="right" className="flex w-full flex-col gap-4 sm:max-w-lg">
+          <SheetHeader>
+            <SheetTitle className="flex items-center gap-2">
+              <Bookmark className="h-4 w-4 text-primary" />
+              Mensagem salva
+            </SheetTitle>
+            <SheetDescription>
+              {course.name} — fica separada das trocas de data para você copiar quando precisar.
+            </SheetDescription>
+          </SheetHeader>
+
+          {overrides.wa_saved_full ? (
+            <div className="flex flex-1 flex-col gap-3">
+              <Textarea
+                value={overrides.wa_saved_full}
+                onChange={(e) => save({ wa_saved_full: e.target.value.slice(0, WHATSAPP_MESSAGE_LIMIT) })}
+                maxLength={WHATSAPP_MESSAGE_LIMIT}
+                className="min-h-[360px] flex-1 font-mono text-xs leading-relaxed"
+              />
+              <p className="text-right text-xs text-muted-foreground" aria-live="polite">
+                {overrides.wa_saved_full.length.toLocaleString("pt-BR")} / {WHATSAPP_MESSAGE_LIMIT.toLocaleString("pt-BR")} caracteres
+              </p>
+              <div className="flex gap-2">
+                <Button onClick={handleCopySaved} variant={savedCopied ? "secondary" : "default"} className="flex-1">
+                  {savedCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                  {savedCopied ? "Copiado!" : "Copiar mensagem salva"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  title="Limpar mensagem salva"
+                  onClick={() => {
+                    save({ wa_saved_full: null });
+                    toast({ title: "Mensagem salva removida" });
+                  }}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-lg border border-dashed p-6 text-center">
+              <Bookmark className="h-8 w-8 text-muted-foreground/60" />
+              <p className="text-sm font-medium">Nenhuma mensagem salva neste curso ainda</p>
+              <p className="text-xs text-muted-foreground">
+                Use "Enviar para mensagem salva" abaixo da Mensagem completa para guardar uma versão pronta para copiar aqui.
+              </p>
+            </div>
+          )}
+        </SheetContent>
+      </Sheet>
 
       <UnicredFinancingCard
         course={course}
@@ -346,6 +434,9 @@ interface CardProps {
   savedText: string | null;
   onSave: ((patch: Partial<CourseOverrides>) => void) | null;
   courseName: string;
+  hasSavedFull?: boolean;
+  onSendToSaved?: (text: string) => void;
+  onOpenSaved?: () => void;
 }
 
 // Slugifica nome do arquivo: "CM US MAMA: ..." -> "cm-us-mama"
@@ -369,7 +460,19 @@ const downloadBlob = (blob: Blob, filename: string) => {
   URL.revokeObjectURL(url);
 };
 
-const TemplateCard = ({ templateKey, label, desc, Icon, defaultText, savedText, onSave, courseName }: CardProps) => {
+const TemplateCard = ({
+  templateKey,
+  label,
+  desc,
+  Icon,
+  defaultText,
+  savedText,
+  onSave,
+  courseName,
+  hasSavedFull,
+  onSendToSaved,
+  onOpenSaved,
+}: CardProps) => {
   const [copied, setCopied] = useState(false);
   const limitedDefaultText = limitWhatsAppMessage(defaultText);
   const [edited, setEdited] = useState<string>(limitWhatsAppMessage(savedText ?? defaultText));
@@ -503,6 +606,18 @@ const TemplateCard = ({ templateKey, label, desc, Icon, defaultText, savedText, 
             .pdf
           </Button>
         </div>
+        {onSendToSaved && onOpenSaved && (
+          <div className="flex flex-col gap-2 border-t pt-3">
+            <Button type="button" onClick={() => onSendToSaved(edited)} variant="secondary" size="sm" className="w-full">
+              <BookmarkPlus className="h-4 w-4" />
+              Enviar para mensagem salva
+            </Button>
+            <Button type="button" onClick={onOpenSaved} variant="outline" size="sm" className="w-full">
+              <Bookmark className="h-4 w-4" />
+              {hasSavedFull ? "Abrir mensagem salva (salva)" : "Abrir mensagem salva"}
+            </Button>
+          </div>
+        )}
       </CardContent>
     </Card>
   );
