@@ -301,7 +301,7 @@ const MonthGrid = ({
                     {hasEvents && (
                       <div className="mt-auto flex flex-wrap items-center justify-center gap-0.5 pt-1 sm:hidden">
                         {dayEvents.slice(0, 3).map((e) => (
-                          <span key={e.classId} className={`h-1.5 w-1.5 rounded-full ${STATUS_DOT[e.status]}`} />
+                          <span key={`${e.courseId}:${e.classId}`} className={`h-1.5 w-1.5 rounded-full ${STATUS_DOT[e.status]}`} />
                         ))}
                         {dayEvents.length > 3 && (
                           <span className="text-[8px] leading-none text-muted-foreground">+{dayEvents.length - 3}</span>
@@ -312,7 +312,7 @@ const MonthGrid = ({
                     {/* desktop: event chips */}
                     <div className="mt-1 hidden space-y-1 sm:block">
                       {dayEvents.slice(0, 2).map((e) => (
-                        <Tooltip key={e.classId}>
+                        <Tooltip key={`${e.courseId}:${e.classId}`}>
                           <TooltipTrigger asChild>
                             <span
                               role="button"
@@ -352,7 +352,7 @@ const MonthGrid = ({
           <div className="space-y-2">
             {dayDialogEvents.map((e) => (
               <button
-                key={e.classId}
+                key={`${e.courseId}:${e.classId}`}
                 onClick={() => { setOpenDay(null); navigate(`/courses/${e.courseId}`); }}
                 className={`w-full rounded-md border-l-4 ${STATUS_BORDER[e.status]} bg-muted/40 p-3 text-left transition-colors hover:bg-muted`}
               >
@@ -418,7 +418,7 @@ const Timeline = ({ events }: { events: CalendarEvent[] }) => {
           <div className="space-y-2">
             {g.items.map((e) => (
               <Card
-                key={e.classId}
+                key={`${e.courseId}:${e.classId}`}
                 className={`cursor-pointer border-l-4 transition-shadow hover:shadow-elegant ${STATUS_BORDER[e.status]}`}
                 onClick={() => navigate(`/courses/${e.courseId}`)}
               >

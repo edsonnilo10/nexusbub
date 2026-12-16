@@ -89,7 +89,7 @@ const brasiliaSchedules: Record<string, Postgraduate2027Schedule> = {
   "PG US ECOF": {
     coordinator: "Jorge Afiuni",
     dates: [
-      "06 A 07/08/27", "03 A 04/09/27", "01 A 02/10/27", "05 A 06/11/27",
+      "06 A 08/08/27", "03 A 04/09/27", "01 A 02/10/27", "05 A 06/11/27",
       "03 A 04/12/27", "14 A 15/01/28", "04 A 05/02/28", "03 A 04/03/28",
       "31/03 A 01/04/28", "05 A 06/05/28", "02/06/28",
     ],

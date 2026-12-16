@@ -35,3 +35,9 @@
 - [x] Manter todas as verificações do teste como leituras, sem alterar nem enviar nada.
 - [x] Validar o teste na conta autenticada e conferir as verificações apontadas.
 - [x] Adicionar no tutorial a escolha "Não mostrar mais este tutorial", reversível pelo botão "Tutorial" do topo.
+- [x] Atualizar as datas válidas da matriz unificada SP/DF enviada em 16/12/2026 e preservar os módulos posteriores das pós.
+- [x] Atualizar o bloco de datas da mensagem editada do NEO2 SP, preservando o texto e a cópia separada de mensagem salva.
+- [x] Rechecar os 199 períodos válidos dos cursos existentes: sem duplicidades ou datas invertidas.
+- [x] Verificar no app as turmas de TIRD SP, ECOF DF e a mensagem editada do NEO2 SP; calendário sem avisos de turmas duplicadas.
+- [ ] Aguardar confirmação das inconsistências de SLPA SP, DAPO SP/DF, PED1 DF, PTMI DF e MESQ SP.
+- [ ] Aguardar documento ou autorização de cadastro para PULM SP e MAFE DF; os cursos ainda não existem no hub.
